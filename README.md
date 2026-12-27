@@ -31,4 +31,15 @@ npm run dev
 - Node.js
 - Express
 - Socket.IO
-- HTML, CSS, and vanilla JavaScript
+- Tailwind CSS
+- HTML and vanilla JavaScript
+
+## Styling
+
+The UI is built with Tailwind CSS v4. The source stylesheet is
+`src/input.css` and the compiled output is `public/style.css`:
+
+```bash
+npm run build:css   # one-off build
+npm run watch:css   # rebuild on change while developing
+```

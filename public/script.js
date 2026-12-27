@@ -1,6 +1,8 @@
 
 const socket = io({
-    autoConnect: false
+    autoConnect: false,
+    path: "/api/socket-io/socket.io",
+    transports: ["websocket"]
 });
 
 // DOM ELEMENTS
@@ -47,12 +49,16 @@ const MAX_MESSAGES = 100;
 
 function showJoinScreen() {
     joinScreen.classList.remove("hidden");
+    joinScreen.classList.add("flex");
     chatScreen.classList.add("hidden");
+    chatScreen.classList.remove("flex");
 }
 
 function showChatScreen() {
     joinScreen.classList.add("hidden");
+    joinScreen.classList.remove("flex");
     chatScreen.classList.remove("hidden");
+    chatScreen.classList.add("flex");
 }
 
 
@@ -61,6 +67,12 @@ function showChatScreen() {
 function updateConnectionStatus(status) {
 
     connectionStatus.textContent = status;
+
+    const base = "hidden rounded-full px-3 py-1 text-[11px] font-bold sm:inline-block ";
+
+    connectionStatus.className = base + (status === "Connected"
+        ? "bg-wa-green/25 text-wa-teal-dark"
+        : "bg-black/5 text-wa-muted");
 
 }
 
@@ -236,7 +248,28 @@ socket.on("onlineUsers", (users) => {
 
         const li = document.createElement("li");
 
-        li.textContent = user;
+        li.className = "flex shrink-0 items-center gap-2.5 rounded-full bg-wa-panel py-1.5 pl-1.5 pr-3.5 transition hover:bg-black/5 md:shrink md:rounded-none md:bg-transparent md:px-4 md:py-2.5";
+
+        const avatar = document.createElement("span");
+
+        avatar.className = "relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wa-teal/15 text-sm font-extrabold uppercase text-wa-teal md:h-11 md:w-11";
+
+        avatar.textContent = user.charAt(0);
+
+        const dot = document.createElement("span");
+
+        dot.className = "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-wa-green";
+
+        avatar.appendChild(dot);
+
+        const name = document.createElement("span");
+
+        name.className = "whitespace-nowrap text-sm font-semibold text-wa-ink md:truncate";
+
+        name.textContent = user;
+
+        li.appendChild(avatar);
+        li.appendChild(name);
 
         onlineUsers.appendChild(li);
 
@@ -251,7 +284,7 @@ function appendSystemMessage(text, timestamp) {
 
     const element = document.createElement("p");
 
-    element.className = "system-message";
+    element.className = "message-in mx-auto my-2 w-fit max-w-[85%] rounded-lg bg-[#fdf3c6] px-3 py-1.5 text-center text-[12px] font-medium text-wa-muted shadow-sm";
 
     const time = new Date(timestamp).toLocaleTimeString([], {
         hour: "2-digit",
@@ -296,46 +329,60 @@ function scrollToBottom() {
 
 function appendChatMessage(data) {
 
+    const isOwn = data.senderId === socket.id;
+
     const messageElement = document.createElement("div");
 
-    messageElement.className = "message";
-
-    if (data.senderId === socket.id) {
-        messageElement.classList.add("own");
-    }
+    messageElement.className = "message-in relative w-fit max-w-[82%] px-3 pb-1.5 pt-2 shadow-sm sm:max-w-[65%] " + (isOwn
+        ? "ml-auto rounded-lg rounded-tr-none bg-wa-bubble"
+        : "mr-auto rounded-lg rounded-tl-none bg-white");
 
     const header = document.createElement("div");
 
-    header.className = "message-header";
+    header.className = "flex items-baseline justify-between gap-6";
 
     const userElement = document.createElement("span");
 
-    userElement.className = "message-user";
+    userElement.className = "text-[12.5px] font-extrabold " + (isOwn ? "text-wa-teal-dark" : "text-[#e91e63]");
 
-    userElement.textContent = data.user + "  ";
+    userElement.textContent = data.user;
+
+    const textElement = document.createElement("p");
+
+    textElement.className = "whitespace-pre-wrap break-words text-[14.5px] leading-snug text-wa-ink";
+
+    textElement.textContent = data.message;
+
+    const meta = document.createElement("div");
+
+    meta.className = "mt-0.5 flex items-center justify-end gap-1";
 
     const timeElement = document.createElement("span");
 
-    timeElement.className = "message-time";
+    timeElement.className = "text-[11px] leading-none text-wa-muted";
 
     timeElement.textContent = new Date(data.timestamp).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit"
     });
 
-    const textElement = document.createElement("p");
+    meta.appendChild(timeElement);
 
-    textElement.className = "message-text";
+    if (isOwn) {
+        const ticks = document.createElement("span");
 
-    textElement.textContent = data.message;
+        ticks.className = "text-[13px] font-bold leading-none text-[#53bdeb]";
+
+        ticks.textContent = "✓✓";
+
+        meta.appendChild(ticks);
+    }
 
     header.appendChild(userElement);
-    header.appendChild(timeElement);
-
 
     messageElement.appendChild(header);
-
     messageElement.appendChild(textElement);
+    messageElement.appendChild(meta);
 
     messages.appendChild(messageElement);
 
@@ -403,14 +450,17 @@ function renderTypingIndicator() {
     if (names.length === 0) {
 
         typingIndicator.textContent = "";
+        typingIndicator.classList.remove("typing-dots");
 
     } else if (names.length === 1) {
 
-        typingIndicator.textContent = `${names[0]} is typing...`;
+        typingIndicator.textContent = `${names[0]} is typing`;
+        typingIndicator.classList.add("typing-dots");
 
     } else {
 
-        typingIndicator.textContent = `${names.length} people are typing...`;
+        typingIndicator.textContent = `${names.length} people are typing`;
+        typingIndicator.classList.add("typing-dots");
 
     }
 

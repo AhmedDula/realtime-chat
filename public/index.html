@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,114 +7,148 @@
 
     <title>Mini Chat</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
+<body class="h-dvh overflow-hidden">
 
-    <main class="container">
+    <!-- Teal backdrop strip, like WhatsApp Web -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 hidden h-32 bg-wa-teal lg:block"></div>
+
+    <main class="relative mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-hidden bg-white shadow-2xl lg:my-6 lg:h-[calc(100dvh-3rem)] lg:rounded-xl">
 
         <!-- JOIN SCREEN -->
-        <section id="join-screen" class="screen">
+        <section id="join-screen" class="flex min-h-0 flex-1">
 
-            <h1>Welcome to habibi chat ♥</h1>
+            <!-- Brand panel -->
+            <div class="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-gradient-to-br from-wa-teal-dark via-wa-teal to-[#00a884] p-12 text-white lg:flex">
+                <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10"></div>
+                <div class="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/10"></div>
 
-            <p>Enter your username to join the conversation.</p>
-
-            <form id="join-form">
-
-                <input
-                    type="text"
-                    id="username-input"
-                    placeholder="Enter your username"
-                    maxlength="20"
-                    required
-                >
-
-                <button type="submit">Join Chat</button>
-
-            </form>
-
-            <p id="join-error" class="error"></p>
-
-        </section>
-
-
-        <!-- CHAT SCREEN -->
-        <section id="chat-screen" class="screen hidden">
-
-            <header class="chat-header">
-
-                <div>
-                    <h2>Mini Chat</h2>
-
-                    <p>
-                        Welcome,
-                        <span id="current-username"></span>
-                    </p>
+                <div class="relative flex items-center gap-3">
+                    <span class="grid h-11 w-11 place-items-center rounded-full bg-white/15 ring-1 ring-white/25">
+                        <svg viewBox="0 0 24 24" class="h-6 w-6 fill-current" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+                    </span>
+                    <span class="text-lg font-bold tracking-tight">Mini Chat</span>
                 </div>
 
-                <button id="leave-btn" class="leave-btn">
-                    Leave Chat
-                </button>
+                <div class="relative">
+                    <h2 class="max-w-md text-4xl font-extrabold leading-tight tracking-tight">Chat in real time, beautifully.</h2>
+                    <p class="mt-4 max-w-md text-[15px] leading-relaxed text-white/85">Join with a username and start talking instantly. See who is online, who is typing, and every message the moment it lands.</p>
 
-            </header>
+                    <ul class="mt-8 space-y-3 text-sm font-medium text-white/90">
+                        <li class="flex items-center gap-3"><span class="grid h-6 w-6 place-items-center rounded-full bg-wa-green text-wa-teal-dark"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-none stroke-current stroke-[3]" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Instant messages with Socket.IO</li>
+                        <li class="flex items-center gap-3"><span class="grid h-6 w-6 place-items-center rounded-full bg-wa-green text-wa-teal-dark"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-none stroke-current stroke-[3]" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Live online presence and typing indicators</li>
+                        <li class="flex items-center gap-3"><span class="grid h-6 w-6 place-items-center rounded-full bg-wa-green text-wa-teal-dark"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-none stroke-current stroke-[3]" aria-hidden="true"><path d="m5 13 4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>No account, no password. Just pick a name</li>
+                    </ul>
+                </div>
 
-
-            <!-- CONNECTION STATUS -->
-            <div id="connection-status" class="connection-status">
-                Disconnected
+                <p class="relative text-xs text-white/60">Built with Express, Socket.IO and Tailwind CSS</p>
             </div>
 
+            <!-- Join form -->
+            <div class="flex flex-1 items-center justify-center bg-[#f8f9fa] px-6 py-10">
+                <div class="w-full max-w-sm">
+                    <span class="mx-auto mb-6 grid h-16 w-16 place-items-center rounded-full bg-wa-teal text-white shadow-lg shadow-wa-teal/30 lg:hidden">
+                        <svg viewBox="0 0 24 24" class="h-8 w-8 fill-current" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+                    </span>
 
-            <div class="chat-layout">
+                    <h1 class="text-center text-3xl font-extrabold tracking-tight text-wa-ink lg:text-left">Welcome to Mini Chat</h1>
+                    <p class="mt-2 text-center text-sm leading-relaxed text-wa-muted lg:text-left">Enter your username to join the conversation.</p>
 
-                <!-- ONLINE USERS -->
-                <aside class="users-panel">
-
-                    <h3>
-                        Online
-                        <span id="online-count">0</span>
-                    </h3>
-
-                    <ul id="online-users"></ul>
-
-                </aside>
-
-
-                <!-- CHAT AREA -->
-                <div class="chat-area">
-
-                    <div id="messages" aria-live="polite"></div>
-
-                    <div id="typing-indicator"></div>
-
-                    <form id="chat-form">
-
+                    <form id="join-form" class="mt-8 space-y-3">
+                        <label for="username-input" class="sr-only">Username</label>
                         <input
                             type="text"
-                            id="message-input"
-                            placeholder="Type a message..."
-                            maxlength="500"
+                            id="username-input"
+                            placeholder="Enter your username"
+                            maxlength="20"
+                            required
                             autocomplete="off"
+                            class="w-full rounded-xl border border-transparent bg-white px-4 py-3.5 text-base text-wa-ink shadow-sm ring-1 ring-black/5 transition placeholder:text-wa-muted/70 focus:border-wa-teal focus:outline-none focus:ring-4 focus:ring-wa-teal/15"
                         >
-
-                        <button type="submit">Send</button>
-
+                        <button type="submit" class="w-full rounded-xl bg-wa-teal py-3.5 text-base font-bold text-white shadow-md shadow-wa-teal/25 transition hover:bg-wa-teal-dark active:scale-[0.99]">
+                            Join Chat
+                        </button>
                     </form>
 
-                    <p id="message-error" class="error"></p>
-
+                    <p id="join-error" class="mt-3 min-h-5 text-center text-[13px] font-medium text-red-600 lg:text-left"></p>
                 </div>
-
             </div>
-
         </section>
 
+        <!-- CHAT SCREEN -->
+        <section id="chat-screen" class="hidden min-h-0 flex-1 flex-col md:flex-row">
+
+            <!-- Online users: strip on mobile, sidebar on desktop -->
+            <aside class="flex shrink-0 flex-col border-b border-black/5 bg-white md:w-[320px] md:border-b-0 md:border-r lg:w-[360px]">
+                <div class="flex items-center justify-between bg-wa-panel px-4 py-3">
+                    <div class="flex items-center gap-3">
+                        <span class="grid h-10 w-10 place-items-center rounded-full bg-wa-teal/15 text-wa-teal">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" aria-hidden="true"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 0a4 4 0 1 0-.4-7.98A6 6 0 0 1 9 7a6 6 0 0 1-1.4 3.98c.13.01.27.02.4.02Zm8 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4Zm-9.6.4C5.1 13.9 2 15.2 2 17v3h4v-3c0-1.5.6-2.7 1.4-3.6Z"/></svg>
+                        </span>
+                        <div>
+                            <h3 class="text-[15px] font-bold leading-tight">Online now</h3>
+                            <p class="hidden text-xs text-wa-muted md:block">People in this chat</p>
+                        </div>
+                    </div>
+                    <span id="online-count" class="grid h-6 min-w-6 place-items-center rounded-full bg-wa-green px-1.5 text-xs font-extrabold text-wa-teal-dark">0</span>
+                </div>
+
+                <ul id="online-users" class="no-scrollbar flex gap-2 overflow-x-auto px-3 py-2.5 md:nice-scroll md:flex-1 md:flex-col md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:px-0 md:py-1"></ul>
+            </aside>
+
+            <!-- Conversation -->
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+                <header class="flex shrink-0 items-center justify-between gap-3 bg-wa-panel px-4 py-2.5">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-teal text-white">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+                        </span>
+                        <div class="min-w-0">
+                            <h2 class="truncate text-[16px] font-bold leading-tight">Mini Chat</h2>
+                            <p class="truncate text-xs text-wa-muted">Welcome, <span id="current-username" class="font-semibold text-wa-ink"></span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-2">
+                        <span id="connection-status" class="hidden rounded-full bg-black/5 px-3 py-1 text-[11px] font-bold text-wa-muted sm:inline-block">Disconnected</span>
+                        <button id="leave-btn" class="rounded-full px-3 py-1.5 text-[13px] font-bold text-wa-teal transition hover:bg-wa-teal/10 active:scale-95">
+                            Leave
+                        </button>
+                    </div>
+                </header>
+
+                <div id="messages" aria-live="polite" class="chat-pattern nice-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto scroll-smooth px-4 py-4 sm:px-8 lg:px-[7%]"></div>
+
+                <div class="chat-pattern shrink-0 px-4 sm:px-8 lg:px-[7%]">
+                    <p id="typing-indicator" class="h-6 text-[13px] font-medium italic text-wa-teal"></p>
+                </div>
+
+                <form id="chat-form" class="flex shrink-0 items-center gap-2 bg-wa-panel px-3 py-2.5 sm:px-4">
+                    <label for="message-input" class="sr-only">Message</label>
+                    <input
+                        type="text"
+                        id="message-input"
+                        placeholder="Type a message"
+                        maxlength="500"
+                        autocomplete="off"
+                        class="min-w-0 flex-1 rounded-full bg-white px-5 py-3 text-base text-wa-ink shadow-sm transition placeholder:text-wa-muted/80 focus:outline-none focus:ring-4 focus:ring-wa-teal/15"
+                    >
+                    <button type="submit" aria-label="Send message" class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-wa-teal text-white shadow-md shadow-wa-teal/30 transition hover:bg-wa-teal-dark active:scale-95">
+                        <svg viewBox="0 0 24 24" class="ml-0.5 h-5 w-5 fill-current" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z"/></svg>
+                    </button>
+                </form>
+
+                <p id="message-error" class="shrink-0 bg-wa-panel px-4 text-[12px] font-medium text-red-600 empty:hidden"></p>
+            </div>
+        </section>
     </main>
 
-
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.socket.io/4.8.4/socket.io.min.js"></script>
     <script src="script.js"></script>
 
 </body>
