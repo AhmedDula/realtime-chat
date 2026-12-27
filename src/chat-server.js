@@ -5,13 +5,15 @@ import { Server } from "socket.io";
 import { randomUUID } from "crypto";
 
 // Create the HTTP server with all chat events attached
-export function createChatServer(requestHandler) {
+export function createChatServer(requestHandler, socketPath) {
 
     const server = http.createServer(requestHandler);
 
     // Initialize Socket.IO (WebSocket only, so it also runs on Vercel)
     const io = new Server(server, {
-        path: "/api/socket-io/socket.io",
+        // On Vercel the /api/socket-io prefix is stripped before the
+        // function runs, so the default /socket.io path applies there.
+        ...(socketPath ? { path: socketPath } : {}),
         transports: ["websocket"]
     });
 

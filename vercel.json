@@ -2,11 +2,5 @@
     "$schema": "https://openapi.vercel.sh/vercel.json",
     "buildCommand": "npm run build:css",
     "framework": null,
-    "fluid": true,
-    "rewrites": [
-        {
-            "source": "/api/socket-io/(.*)",
-            "destination": "/api/socket-io"
-        }
-    ]
+    "fluid": true
 }

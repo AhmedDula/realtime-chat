@@ -14,7 +14,7 @@ const app = express();
 app.use(express.static(path.join(__dirname, "public")));
 
 // Create HTTP Server with Socket.IO attached
-const server = createChatServer(app);
+const server = createChatServer(app, "/api/socket-io/socket.io");
 
 // Start Server
 const PORT = process.env.PORT || 3000;
