@@ -70,15 +70,24 @@
                             autocomplete="off"
                             class="w-full rounded-xl border border-transparent bg-white px-4 py-3.5 text-base text-wa-ink shadow-sm ring-1 ring-black/5 transition placeholder:text-wa-muted/70 focus:border-wa-teal focus:outline-none focus:ring-4 focus:ring-wa-teal/15"
                         >
-                        <div id="password-wrap" class="hidden">
+                        <div id="password-wrap" class="relative hidden">
                             <label for="password-input" class="sr-only">Private chat password</label>
                             <input
                                 type="password"
                                 id="password-input"
                                 placeholder="❤️ Private chat password"
                                 autocomplete="off"
-                                class="w-full rounded-xl border border-transparent bg-white px-4 py-3.5 text-base text-wa-ink shadow-sm ring-1 ring-pink-200 transition placeholder:text-wa-muted/70 focus:border-[#ff4d6d] focus:outline-none focus:ring-4 focus:ring-pink-200/60"
+                                class="w-full rounded-xl border border-transparent bg-white py-3.5 pl-4 pr-12 text-base text-wa-ink shadow-sm ring-1 ring-pink-200 transition placeholder:text-wa-muted/70 focus:border-[#ff4d6d] focus:outline-none focus:ring-4 focus:ring-pink-200/60"
                             >
+                            <button
+                                type="button"
+                                id="password-toggle"
+                                aria-label="Show password"
+                                class="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-wa-muted transition hover:bg-pink-50 hover:text-[#c9184a] active:scale-95"
+                            >
+                                <svg id="eye-open" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg id="eye-closed" viewBox="0 0 24 24" class="hidden h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13.2 13.2 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+                            </button>
                         </div>
                         <button type="submit" class="w-full rounded-xl bg-wa-teal py-3.5 text-base font-bold text-white shadow-md shadow-wa-teal/25 transition hover:bg-wa-teal-dark active:scale-[0.99]">
                             Join Chat

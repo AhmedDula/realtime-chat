@@ -15,6 +15,9 @@ const usernameInput = document.getElementById("username-input");
 const joinError = document.getElementById("join-error");
 const passwordWrap = document.getElementById("password-wrap");
 const passwordInput = document.getElementById("password-input");
+const passwordToggle = document.getElementById("password-toggle");
+const eyeOpen = document.getElementById("eye-open");
+const eyeClosed = document.getElementById("eye-closed");
 
 const currentUsername = document.getElementById("current-username");
 const leaveBtn = document.getElementById("leave-btn");
@@ -110,6 +113,22 @@ function isPrivateName(name) {
     return PRIVATE_NAMES.includes(name.trim().toLowerCase());
 
 }
+
+// Eye button shows or hides what was typed in the password field
+passwordToggle.addEventListener("click", () => {
+
+    const showing = passwordInput.type === "text";
+
+    passwordInput.type = showing ? "password" : "text";
+
+    eyeOpen.classList.toggle("hidden", !showing);
+    eyeClosed.classList.toggle("hidden", showing);
+
+    passwordToggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+
+    passwordInput.focus();
+
+});
 
 // Reveal the password field as soon as a private name is typed
 usernameInput.addEventListener("input", () => {
