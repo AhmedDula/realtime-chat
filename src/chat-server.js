@@ -246,7 +246,8 @@ export function createChatServer(requestHandler, socketPath) {
             if (!sender || sender.room !== socket.data.room) return;
 
             io.to(data.senderId).emit("messageSeen", {
-                messageId: data.messageId
+                messageId: data.messageId,
+                seenBy: socket.data.username
             });
         });
 

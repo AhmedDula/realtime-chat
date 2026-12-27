@@ -416,6 +416,15 @@ function appendChatMessage(data) {
     messageElement.appendChild(textElement);
     messageElement.appendChild(meta);
 
+    if (isOwn) {
+        const seenBy = document.createElement("p");
+
+        seenBy.id = `seen-${data.id}`;
+        seenBy.className = "mt-0.5 hidden text-right text-[11px] font-medium text-wa-teal";
+
+        messageElement.appendChild(seenBy);
+    }
+
     messages.appendChild(messageElement);
 
     limitMessages();
@@ -449,14 +458,31 @@ document.addEventListener("visibilitychange", () => {
 
 });
 
-// Turn the ticks blue only when the other side saw the message
-socket.on("messageSeen", ({ messageId }) => {
+// Turn the ticks blue only when the other side saw the message,
+// and show who saw it under the message
+socket.on("messageSeen", ({ messageId, seenBy }) => {
 
     const ticks = document.getElementById(`ticks-${messageId}`);
 
     if (ticks) {
         ticks.classList.remove("text-wa-muted");
         ticks.classList.add("text-[#53bdeb]");
+    }
+
+    const seenLine = document.getElementById(`seen-${messageId}`);
+
+    if (seenLine && seenBy) {
+        const names = seenLine.dataset.names
+            ? seenLine.dataset.names.split(",")
+            : [];
+
+        if (!names.includes(seenBy)) {
+            names.push(seenBy);
+        }
+
+        seenLine.dataset.names = names.join(",");
+        seenLine.textContent = `Seen by ${names.join(", ")}`;
+        seenLine.classList.remove("hidden");
     }
 
 });
