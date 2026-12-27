@@ -1,11 +1,11 @@
 // Shared Socket.IO chat server, used locally and on Vercel
 
-const http = require("http");
-const { Server } = require("socket.io");
-const { randomUUID } = require("crypto");
+import http from "http";
+import { Server } from "socket.io";
+import { randomUUID } from "crypto";
 
 // Create the HTTP server with all chat events attached
-function createChatServer(requestHandler) {
+export function createChatServer(requestHandler) {
 
     const server = http.createServer(requestHandler);
 
@@ -201,4 +201,3 @@ function createChatServer(requestHandler) {
     return server;
 }
 
-module.exports = { createChatServer };

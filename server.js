@@ -1,8 +1,11 @@
 // Local entry point: serves the frontend and the chat server
 
-const express = require("express");
-const path = require("path");
-const { createChatServer } = require("./src/chat-server");
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+import { createChatServer } from "./src/chat-server.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Initialize Express
 const app = express();
