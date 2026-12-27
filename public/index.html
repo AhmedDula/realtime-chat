@@ -130,6 +130,14 @@
                     <p id="typing-indicator" class="h-6 text-[13px] font-medium italic text-wa-teal"></p>
                 </div>
 
+                <div id="reply-preview" class="hidden shrink-0 items-center gap-3 border-t border-black/5 bg-wa-panel px-4 pt-2.5">
+                    <div class="min-w-0 flex-1 rounded-lg border-l-4 border-wa-teal bg-black/5 px-3 py-1.5">
+                        <p id="reply-user" class="truncate text-[12.5px] font-extrabold text-wa-teal"></p>
+                        <p id="reply-text" class="truncate text-[13px] text-wa-muted"></p>
+                    </div>
+                    <button id="reply-cancel" type="button" aria-label="Cancel reply" class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-lg font-bold text-wa-muted transition hover:bg-black/5 active:scale-95">×</button>
+                </div>
+
                 <form id="chat-form" class="flex shrink-0 items-end gap-2 bg-wa-panel px-3 py-2.5 sm:px-4">
                     <label for="message-input" class="sr-only">Message</label>
                     <textarea

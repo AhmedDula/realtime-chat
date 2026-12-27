@@ -31,6 +31,10 @@ const onlineCount = document.getElementById("online-count");
 const typingIndicator = document.getElementById("typing-indicator");
 const chatTitle = document.getElementById("chat-title");
 const roomBanner = document.getElementById("room-banner");
+const replyPreview = document.getElementById("reply-preview");
+const replyUser = document.getElementById("reply-user");
+const replyText = document.getElementById("reply-text");
+const replyCancel = document.getElementById("reply-cancel");
 
 
 // CURRENT USER STATE
@@ -45,6 +49,9 @@ let isTyping = false;
 const typingUsers = new Map();
 
 const MAX_MESSAGES = 100;
+
+// Message currently being replied to, or null
+let replyingTo = null;
 
 
 // SCREEN MANAGEMENT
@@ -211,6 +218,7 @@ leaveBtn.addEventListener("click", () => {
 
     chatTitle.textContent = "Mini Chat";
     roomBanner.classList.add("hidden");
+    cancelReply();
 
 });
 
@@ -339,6 +347,55 @@ socket.on("systemMessage", ({ text, timestamp }) => {
 });
 
 
+// REPLY TO A MESSAGE
+
+function startReply(data) {
+
+    replyingTo = {
+        id: data.id,
+        user: data.user,
+        message: data.message
+    };
+
+    replyUser.textContent = data.user;
+    replyText.textContent = data.message;
+
+    replyPreview.classList.remove("hidden");
+    replyPreview.classList.add("flex");
+
+    messageInput.focus();
+
+}
+
+function cancelReply() {
+
+    replyingTo = null;
+
+    replyPreview.classList.add("hidden");
+    replyPreview.classList.remove("flex");
+
+}
+
+replyCancel.addEventListener("click", cancelReply);
+
+// Scroll to the original message and flash it
+function scrollToMessage(messageId) {
+
+    const target = document.getElementById(`msg-${messageId}`);
+
+    if (!target) return;
+
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    target.classList.add("ring-4", "ring-wa-teal/40");
+
+    setTimeout(() => {
+        target.classList.remove("ring-4", "ring-wa-teal/40");
+    }, 1200);
+
+}
+
+
 // MESSAGE RENDERING
 
 function limitMessages() {
@@ -363,7 +420,9 @@ function appendChatMessage(data) {
 
     const messageElement = document.createElement("div");
 
-    messageElement.className = "message-in relative w-fit max-w-[82%] px-3 pb-1.5 pt-2 shadow-sm sm:max-w-[65%] " + (isOwn
+    messageElement.id = `msg-${data.id}`;
+
+    messageElement.className = "message-in group relative w-fit max-w-[82%] px-3 pb-1.5 pt-2 shadow-sm transition sm:max-w-[65%] " + (isOwn
         ? "ml-auto rounded-lg rounded-tr-none bg-wa-bubble"
         : "mr-auto rounded-lg rounded-tl-none bg-white");
 
@@ -412,7 +471,44 @@ function appendChatMessage(data) {
 
     header.appendChild(userElement);
 
+    // Reply button, appears on hover (always faintly visible on touch)
+    const replyButton = document.createElement("button");
+
+    replyButton.type = "button";
+    replyButton.title = "Reply";
+    replyButton.className = "text-[13px] leading-none text-wa-muted opacity-60 transition hover:text-wa-teal md:opacity-0 md:group-hover:opacity-100";
+    replyButton.textContent = "↩";
+
+    replyButton.addEventListener("click", () => startReply(data));
+
+    header.appendChild(replyButton);
+
     messageElement.appendChild(header);
+
+    // Quoted original message when this is a reply
+    if (data.replyTo) {
+        const quote = document.createElement("button");
+
+        quote.type = "button";
+        quote.className = "mb-1 block w-full rounded-md border-l-4 border-wa-teal bg-black/5 px-2.5 py-1.5 text-left";
+
+        const quoteUser = document.createElement("span");
+
+        quoteUser.className = "block truncate text-[12px] font-extrabold text-wa-teal";
+        quoteUser.textContent = data.replyTo.user;
+
+        const quoteText = document.createElement("span");
+
+        quoteText.className = "block truncate text-[12.5px] text-wa-muted";
+        quoteText.textContent = data.replyTo.message;
+
+        quote.appendChild(quoteUser);
+        quote.appendChild(quoteText);
+
+        quote.addEventListener("click", () => scrollToMessage(data.replyTo.id));
+
+        messageElement.appendChild(quote);
+    }
     messageElement.appendChild(textElement);
     messageElement.appendChild(meta);
 
@@ -544,7 +640,12 @@ chatForm.addEventListener("submit", (event) => {
         return;
     }
 
-    socket.emit("chatMessage", message);
+    socket.emit("chatMessage", {
+        message,
+        replyTo: replyingTo
+    });
+
+    cancelReply();
 
     messageInput.value = "";
 

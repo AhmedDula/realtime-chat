@@ -178,17 +178,41 @@ export function createChatServer(requestHandler, socketPath) {
         });
 
         // RECEIVE CHAT MESSAGE
-        socket.on("chatMessage", (rawMessage) => {
+        socket.on("chatMessage", (payload) => {
 
             const username = socket.data.username;
 
             // User must join first
             if (!username) return;
 
+            // Payload is either a plain string or { message, replyTo }
+            const rawMessage = typeof payload === "string"
+                ? payload
+                : payload?.message;
+
             // Validate message type
             if (typeof rawMessage !== "string") return;
 
             const message = rawMessage.trim();
+
+            // Validate the quoted message when replying
+            let replyTo = null;
+
+            if (payload && typeof payload === "object" && payload.replyTo) {
+                const quote = payload.replyTo;
+
+                if (
+                    typeof quote.id === "string" &&
+                    typeof quote.user === "string" &&
+                    typeof quote.message === "string"
+                ) {
+                    replyTo = {
+                        id: quote.id.slice(0, 100),
+                        user: quote.user.trim().slice(0, 20),
+                        message: quote.message.trim().slice(0, 200)
+                    };
+                }
+            }
 
             // Reject empty messages
             if (!message) return;
@@ -229,6 +253,7 @@ export function createChatServer(requestHandler, socketPath) {
                 senderId: socket.id,
                 user: username,
                 message,
+                replyTo,
                 timestamp: now
             });
         });
