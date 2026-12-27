@@ -117,7 +117,16 @@ function validateReplyTo(quote) {
         console.log("Connected:", socket.id);
 
         // JOIN CHAT
-        socket.on("joinChat", (rawUsername, callback) => {
+        socket.on("joinChat", (payload, callback) => {
+
+            // Payload is a plain username, or { username, password }
+            const rawUsername = typeof payload === "string"
+                ? payload
+                : payload?.username;
+
+            const password = typeof payload === "object" && payload
+                ? payload.password
+                : null;
 
             if (typeof rawUsername !== "string") {
                 callback?.({
@@ -143,6 +152,18 @@ function validateReplyTo(quote) {
             // حمودة / ياسو go to the private room, everyone else to public
             const privatePair = getPrivatePair(username);
             const room = privatePair ? PRIVATE_ROOM : PUBLIC_ROOM;
+
+            // The private room needs the shared password, kept in the
+            // PRIVATE_CHAT_PASSWORD environment variable, never in code
+            if (privatePair && process.env.PRIVATE_CHAT_PASSWORD) {
+                if (password !== process.env.PRIVATE_CHAT_PASSWORD) {
+                    callback?.({
+                        ok: false,
+                        error: "Wrong password for the private chat ❤️"
+                    });
+                    return;
+                }
+            }
 
             // Prevent duplicate usernames inside the same room
             const duplicateUser = Array.from(users.entries()).some(

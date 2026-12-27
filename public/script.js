@@ -13,6 +13,8 @@ const chatScreen = document.getElementById("chat-screen");
 const joinForm = document.getElementById("join-form");
 const usernameInput = document.getElementById("username-input");
 const joinError = document.getElementById("join-error");
+const passwordWrap = document.getElementById("password-wrap");
+const passwordInput = document.getElementById("password-input");
 
 const currentUsername = document.getElementById("current-username");
 const leaveBtn = document.getElementById("leave-btn");
@@ -100,7 +102,25 @@ function updateConnectionStatus(status) {
 
 // JOIN CHAT
 
-function joinChat(name) {
+// Names that enter the private room and need the shared password
+const PRIVATE_NAMES = ["حمودة", "حموده", "hamouda", "hamoda", "ياسو", "yasso"];
+
+function isPrivateName(name) {
+
+    return PRIVATE_NAMES.includes(name.trim().toLowerCase());
+
+}
+
+// Reveal the password field as soon as a private name is typed
+usernameInput.addEventListener("input", () => {
+
+    passwordWrap.classList.toggle("hidden", !isPrivateName(usernameInput.value));
+
+});
+
+let joinPassword = sessionStorage.getItem("privatePassword") || "";
+
+function joinChat(name, password = "") {
 
     const cleanName = name.trim().replace(/\s+/g, " ");
 
@@ -112,6 +132,8 @@ function joinChat(name) {
     }
 
     username = cleanName;
+
+    joinPassword = password;
 
     sessionStorage.setItem("username", username);
 
@@ -136,13 +158,14 @@ function requestJoin() {
 
     if (!username) return;
 
-    socket.emit("joinChat", username, (response) => {
+    socket.emit("joinChat", { username, password: joinPassword }, (response) => {
 
         if (!response || !response.ok) {
 
             const error = response?.error || "Unable to join chat";
 
             sessionStorage.removeItem("username");
+            sessionStorage.removeItem("privatePassword");
 
             username = null;
             hasJoined = false;
@@ -157,6 +180,11 @@ function requestJoin() {
         }
 
         hasJoined = true;
+
+        // Remember the password for this tab session only
+        if (response.roomType === "private" && joinPassword) {
+            sessionStorage.setItem("privatePassword", joinPassword);
+        }
 
         currentUsername.textContent = response.username;
 
@@ -191,7 +219,9 @@ if (username) {
 
     usernameInput.value = username;
 
-    joinChat(username);
+    passwordWrap.classList.toggle("hidden", !isPrivateName(username));
+
+    joinChat(username, joinPassword);
 
 }
 
@@ -202,7 +232,7 @@ joinForm.addEventListener("submit", (event) => {
 
     event.preventDefault();
 
-    joinChat(usernameInput.value);
+    joinChat(usernameInput.value, passwordInput.value);
 
 });
 
