@@ -10,6 +10,7 @@ A real-time chat app built with Express and Socket.IO.
 - Typing indicators
 - System messages when users join or leave
 - Server-side validation and message rate limiting
+- Private room for حمودة and ياسو (YASSO); everyone else joins the public group chat
 
 ## Run Locally
 

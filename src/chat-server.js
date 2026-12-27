@@ -17,23 +17,78 @@ export function createChatServer(requestHandler, socketPath) {
         transports: ["websocket"]
     });
 
-    // Store connected users
+    // Store connected users: socketId -> { username, room, privateKey }
     const users = new Map();
 
-    // Send current online users to everyone
-    function broadcastOnlineUsers() {
-        const onlineUsers = Array.from(users.values());
+    // حمودة and ياسو (YASSO) get a private room only the two of them can see.
+    // Everyone else joins the public group chat.
+    const PRIVATE_PAIR = [
+        { key: "hamouda", displayName: "حمودة", names: ["حمودة", "حموده", "hamouda", "hamoda"] },
+        { key: "yasso", displayName: "ياسو", names: ["ياسو", "yasso"] }
+    ];
 
-        io.emit("onlineUsers", onlineUsers);
+    const PRIVATE_ROOM = "private:hamouda-yasso";
+    const PUBLIC_ROOM = "public";
+
+    // Normalize a name so Arabic spelling variants still match
+    function normalizeName(name) {
+        return name
+            .trim()
+            .toLowerCase()
+            .replace(/[\u064B-\u0652\u0640]/g, "");
     }
 
-    // Broadcast a system message
-    function sendSystemMessage(text) {
-        io.emit("systemMessage", {
+    // Return { self, partner } when the username belongs to the private pair
+    function getPrivatePair(username) {
+        const normalized = normalizeName(username);
+
+        const self = PRIVATE_PAIR.find((person) =>
+            person.names.some((name) => normalizeName(name) === normalized)
+        );
+
+        if (!self) return null;
+
+        const partner = PRIVATE_PAIR.find((person) => person.key !== self.key);
+
+        return { self, partner };
+    }
+
+    // Send the online users of one room to that room only
+    function broadcastOnlineUsers(room) {
+        const onlineUsers = Array.from(users.values())
+            .filter((user) => user.room === room)
+            .map((user) => user.username);
+
+        io.to(room).emit("onlineUsers", onlineUsers);
+    }
+
+    // Broadcast a system message to one room only
+    function sendSystemMessage(room, text) {
+        io.to(room).emit("systemMessage", {
             id: randomUUID(),
             text,
             timestamp: Date.now()
         });
+    }
+
+    // Tell each person in the private room whether their partner is online
+    function sendPrivateStatus() {
+        const onlineKeys = new Set(
+            Array.from(users.values())
+                .filter((user) => user.room === PRIVATE_ROOM)
+                .map((user) => user.privateKey)
+        );
+
+        for (const [socketId, user] of users.entries()) {
+            if (user.room !== PRIVATE_ROOM) continue;
+
+            const partner = PRIVATE_PAIR.find((person) => person.key !== user.privateKey);
+
+            io.to(socketId).emit("privateStatus", {
+                partnerName: partner.displayName,
+                partnerOnline: onlineKeys.has(partner.key)
+            });
+        }
     }
 
     // Socket.IO connection
@@ -64,11 +119,16 @@ export function createChatServer(requestHandler, socketPath) {
                 return;
             }
 
-            // Prevent duplicate usernames
+            // حمودة / ياسو go to the private room, everyone else to public
+            const privatePair = getPrivatePair(username);
+            const room = privatePair ? PRIVATE_ROOM : PUBLIC_ROOM;
+
+            // Prevent duplicate usernames inside the same room
             const duplicateUser = Array.from(users.entries()).some(
-                ([socketId, existingUsername]) =>
+                ([socketId, existingUser]) =>
                     socketId !== socket.id &&
-                    existingUsername.toLowerCase() === username.toLowerCase()
+                    existingUser.room === room &&
+                    existingUser.username.toLowerCase() === username.toLowerCase()
             );
 
             if (duplicateUser) {
@@ -83,25 +143,38 @@ export function createChatServer(requestHandler, socketPath) {
             if (socket.data.username) {
                 callback?.({
                     ok: true,
-                    username: socket.data.username
+                    username: socket.data.username,
+                    roomType: socket.data.room === PRIVATE_ROOM ? "private" : "public",
+                    partnerName: privatePair?.partner.displayName || null
                 });
                 return;
             }
 
-            // Store identity on the server
+            // Store identity on the server and join the right room
             socket.data.username = username;
-            users.set(socket.id, username);
+            socket.data.room = room;
+            socket.join(room);
 
-            console.log(`${username} joined`);
+            users.set(socket.id, {
+                username,
+                room,
+                privateKey: privatePair?.self.key || null
+            });
+
+            console.log(`${username} joined (${room})`);
 
             callback?.({
                 ok: true,
-                username
+                username,
+                roomType: privatePair ? "private" : "public",
+                partnerName: privatePair?.partner.displayName || null
             });
 
-            sendSystemMessage(`${username} joined the chat`);
+            sendSystemMessage(room, `${username} joined the chat`);
 
-            broadcastOnlineUsers();
+            broadcastOnlineUsers(room);
+
+            if (privatePair) sendPrivateStatus();
         });
 
         // RECEIVE CHAT MESSAGE
@@ -150,8 +223,8 @@ export function createChatServer(requestHandler, socketPath) {
 
             socket.data.messageTimestamps = recentMessages;
 
-            // Server controls sender identity
-            io.emit("chatMessage", {
+            // Server controls sender identity, message stays in the room
+            io.to(socket.data.room).emit("chatMessage", {
                 id: randomUUID(),
                 senderId: socket.id,
                 user: username,
@@ -167,7 +240,7 @@ export function createChatServer(requestHandler, socketPath) {
 
             if (!username) return;
 
-            socket.broadcast.emit("typing", {
+            socket.to(socket.data.room).emit("typing", {
                 socketId: socket.id,
                 username,
                 isTyping: Boolean(isTyping)
@@ -183,7 +256,7 @@ export function createChatServer(requestHandler, socketPath) {
                 users.delete(socket.id);
 
                 // Stop typing indicator for this user
-                socket.broadcast.emit("typing", {
+                socket.to(socket.data.room).emit("typing", {
                     socketId: socket.id,
                     username,
                     isTyping: false

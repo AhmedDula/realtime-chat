@@ -29,6 +29,8 @@ const onlineUsers = document.getElementById("online-users");
 const onlineCount = document.getElementById("online-count");
 
 const typingIndicator = document.getElementById("typing-indicator");
+const chatTitle = document.getElementById("chat-title");
+const roomBanner = document.getElementById("room-banner");
 
 
 // CURRENT USER STATE
@@ -139,6 +141,16 @@ function requestJoin() {
 
         currentUsername.textContent = response.username;
 
+        // Private room: title is the partner, banner shows if they are here
+        if (response.roomType === "private") {
+            chatTitle.textContent = response.partnerName;
+            roomBanner.textContent = `Waiting for ${response.partnerName} to join...`;
+            roomBanner.classList.remove("hidden");
+        } else {
+            chatTitle.textContent = "Mini Chat";
+            roomBanner.classList.add("hidden");
+        }
+
         messageInput.focus();
 
     });
@@ -195,6 +207,9 @@ leaveBtn.addEventListener("click", () => {
 
     updateConnectionStatus("Disconnected");
 
+    chatTitle.textContent = "Mini Chat";
+    roomBanner.classList.add("hidden");
+
 });
 
 
@@ -232,6 +247,19 @@ socket.on("disconnect", () => {
 socket.on("connect_error", () => {
 
     updateConnectionStatus("Connection error");
+
+});
+
+
+// PRIVATE ROOM STATUS
+
+socket.on("privateStatus", ({ partnerName, partnerOnline }) => {
+
+    roomBanner.textContent = partnerOnline
+        ? `${partnerName} is online`
+        : `Waiting for ${partnerName} to join...`;
+
+    roomBanner.classList.remove("hidden");
 
 });
 
