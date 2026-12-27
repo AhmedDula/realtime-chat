@@ -153,6 +153,18 @@
                     </button>
                 </form>
 
+                <div id="recording-bar" class="hidden shrink-0 items-center gap-3 bg-wa-panel px-4 py-2.5">
+                    <button id="record-cancel" type="button" aria-label="Cancel recording" class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-red-500 shadow-sm transition active:scale-95">×</button>
+                    <div class="flex min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white px-5 py-3 shadow-sm">
+                        <span class="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-red-500"></span>
+                        <span id="record-timer" class="text-sm font-bold tabular-nums text-wa-ink">0:00</span>
+                        <span class="truncate text-sm text-wa-muted">Recording voice message...</span>
+                    </div>
+                    <button id="record-send" type="button" aria-label="Send voice message" class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-wa-teal text-white shadow-md shadow-wa-teal/30 transition hover:bg-wa-teal-dark active:scale-95">
+                        <svg viewBox="0 0 24 24" class="h-5 w-5 translate-x-[1px]" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
+                    </button>
+                </div>
+
                 <p id="message-error" class="shrink-0 bg-wa-panel px-4 text-[12px] font-medium text-red-600 empty:hidden"></p>
             </div>
         </section>

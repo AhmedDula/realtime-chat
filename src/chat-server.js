@@ -30,6 +30,27 @@ export function createChatServer(requestHandler, socketPath) {
     const PRIVATE_ROOM = "private:hamouda-yasso";
     const PUBLIC_ROOM = "public";
 
+// Validate the quoted message when replying
+function validateReplyTo(quote) {
+
+    if (!quote || typeof quote !== "object") return null;
+
+    if (
+        typeof quote.id !== "string" ||
+        typeof quote.user !== "string" ||
+        typeof quote.message !== "string"
+    ) {
+        return null;
+    }
+
+    return {
+        id: quote.id.slice(0, 100),
+        user: quote.user.trim().slice(0, 20),
+        message: quote.message.trim().slice(0, 200)
+    };
+
+}
+
     // Normalize a name so Arabic spelling variants still match
     function normalizeName(name) {
         return name
@@ -195,24 +216,7 @@ export function createChatServer(requestHandler, socketPath) {
 
             const message = rawMessage.trim();
 
-            // Validate the quoted message when replying
-            let replyTo = null;
-
-            if (payload && typeof payload === "object" && payload.replyTo) {
-                const quote = payload.replyTo;
-
-                if (
-                    typeof quote.id === "string" &&
-                    typeof quote.user === "string" &&
-                    typeof quote.message === "string"
-                ) {
-                    replyTo = {
-                        id: quote.id.slice(0, 100),
-                        user: quote.user.trim().slice(0, 20),
-                        message: quote.message.trim().slice(0, 200)
-                    };
-                }
-            }
+            const replyTo = validateReplyTo(payload?.replyTo);
 
             // Reject empty messages
             if (!message) return;
@@ -254,6 +258,60 @@ export function createChatServer(requestHandler, socketPath) {
                 user: username,
                 message,
                 replyTo,
+                timestamp: now
+            });
+        });
+
+        // VOICE MESSAGE
+        socket.on("voiceMessage", (payload) => {
+
+            const username = socket.data.username;
+
+            if (!username) return;
+            if (!payload || typeof payload !== "object") return;
+
+            const { audio, duration } = payload;
+
+            // Audio arrives as a base64 data URL, capped around 2 MB
+            if (typeof audio !== "string") return;
+            if (!audio.startsWith("data:audio/")) return;
+            if (audio.length > 3_000_000) return;
+
+            const safeDuration = typeof duration === "number" && duration > 0
+                ? Math.min(Math.round(duration), 180)
+                : 0;
+
+            const now = Date.now();
+
+            // Rate limiting: 5 messages per 5 seconds, same as text
+            const timestamps = socket.data.messageTimestamps || [];
+
+            const recentMessages = timestamps.filter(
+                (timestamp) => now - timestamp < 5000
+            );
+
+            if (recentMessages.length >= 5) {
+                socket.data.messageTimestamps = recentMessages;
+
+                socket.emit(
+                    "errorMessage",
+                    "You are sending messages too quickly. Please wait."
+                );
+
+                return;
+            }
+
+            recentMessages.push(now);
+
+            socket.data.messageTimestamps = recentMessages;
+
+            io.to(socket.data.room).emit("voiceMessage", {
+                id: randomUUID(),
+                senderId: socket.id,
+                user: username,
+                audio,
+                duration: safeDuration,
+                replyTo: validateReplyTo(payload.replyTo),
                 timestamp: now
             });
         });

@@ -35,6 +35,11 @@ const replyPreview = document.getElementById("reply-preview");
 const replyUser = document.getElementById("reply-user");
 const replyText = document.getElementById("reply-text");
 const replyCancel = document.getElementById("reply-cancel");
+const micButton = document.getElementById("mic-button");
+const recordingBar = document.getElementById("recording-bar");
+const recordCancel = document.getElementById("record-cancel");
+const recordSend = document.getElementById("record-send");
+const recordTimer = document.getElementById("record-timer");
 
 
 // CURRENT USER STATE
@@ -52,6 +57,12 @@ const MAX_MESSAGES = 100;
 
 // Message currently being replied to, or null
 let replyingTo = null;
+
+// "private" for حمودة/ياسو, "public" for everyone else
+let currentRoomType = "public";
+
+const PRIVATE_HISTORY_KEY = "mini-chat-private-history";
+const MAX_STORED_MESSAGES = 200;
 
 
 // SCREEN MANAGEMENT
@@ -149,7 +160,10 @@ function requestJoin() {
         currentUsername.textContent = response.username;
 
         // Private room: title is the partner, banner shows if they are here
+        currentRoomType = response.roomType;
+
         if (response.roomType === "private") {
+            restorePrivateHistory();
             chatTitle.textContent = response.partnerName;
             roomBanner.textContent = `Waiting for ${response.partnerName} to join...`;
             roomBanner.classList.remove("hidden");
@@ -216,6 +230,7 @@ leaveBtn.addEventListener("click", () => {
 
     updateConnectionStatus("Disconnected");
 
+    currentRoomType = "public";
     chatTitle.textContent = "Mini Chat";
     roomBanner.classList.add("hidden");
     cancelReply();
@@ -392,6 +407,71 @@ function scrollToMessage(messageId) {
     setTimeout(() => {
         target.classList.remove("ring-4", "ring-wa-teal/40");
     }, 1200);
+
+}
+
+
+// PRIVATE CHAT HISTORY (browser storage)
+
+// The private chat between حمودة and ياسو is kept in this browser's
+// localStorage, so it is still there when they come back on the same device
+function loadPrivateHistory() {
+
+    try {
+        return JSON.parse(localStorage.getItem(PRIVATE_HISTORY_KEY)) || [];
+    } catch {
+        return [];
+    }
+
+}
+
+function savePrivateMessage(data) {
+
+    if (currentRoomType !== "private") return;
+
+    const history = loadPrivateHistory();
+
+    if (history.some((item) => item.id === data.id)) return;
+
+    history.push({
+        id: data.id,
+        user: data.user,
+        message: data.message,
+        audio: data.audio || null,
+        duration: data.duration || 0,
+        replyTo: data.replyTo || null,
+        timestamp: data.timestamp
+    });
+
+    const trimmed = history.slice(-MAX_STORED_MESSAGES);
+
+    try {
+        localStorage.setItem(PRIVATE_HISTORY_KEY, JSON.stringify(trimmed));
+    } catch {
+        // Storage full (voice notes are big): drop the oldest half and retry
+        try {
+            localStorage.setItem(
+                PRIVATE_HISTORY_KEY,
+                JSON.stringify(trimmed.slice(-Math.floor(trimmed.length / 2)))
+            );
+        } catch {
+            // Give up quietly, the live chat still works
+        }
+    }
+
+}
+
+function restorePrivateHistory() {
+
+    loadPrivateHistory().forEach((item) => {
+
+        appendChatMessage({
+            ...item,
+            // Own old messages keep the own-bubble style after reload
+            senderId: item.user === username ? socket.id : "stored"
+        });
+
+    });
 
 }
 
@@ -584,11 +664,213 @@ socket.on("messageSeen", ({ messageId, seenBy }) => {
 });
 
 
+// VOICE MESSAGES
+
+function formatDuration(seconds) {
+
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+
+    return `${mins}:${String(secs).padStart(2, "0")}`;
+
+}
+
+// Play button + progress bar + duration, like WhatsApp
+function buildVoicePlayer(data) {
+
+    const wrapper = document.createElement("span");
+
+    wrapper.className = "flex w-56 max-w-full items-center gap-2.5 py-1";
+
+    const audio = new Audio(data.audio);
+
+    audio.preload = "metadata";
+
+    const playButton = document.createElement("button");
+
+    playButton.type = "button";
+    playButton.className = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-wa-teal text-white shadow-sm transition active:scale-95";
+    playButton.textContent = "▶";
+
+    const progress = document.createElement("input");
+
+    progress.type = "range";
+    progress.min = "0";
+    progress.max = "100";
+    progress.value = "0";
+    progress.className = "min-w-0 flex-1 accent-wa-teal";
+
+    const timeLabel = document.createElement("span");
+
+    timeLabel.className = "shrink-0 text-[12px] font-semibold tabular-nums text-wa-muted";
+    timeLabel.textContent = formatDuration(data.duration || 0);
+
+    playButton.addEventListener("click", () => {
+
+        if (audio.paused) {
+            audio.play();
+            playButton.textContent = "❚❚";
+        } else {
+            audio.pause();
+            playButton.textContent = "▶";
+        }
+
+    });
+
+    audio.addEventListener("timeupdate", () => {
+
+        if (audio.duration && isFinite(audio.duration)) {
+            progress.value = String((audio.currentTime / audio.duration) * 100);
+        }
+
+        timeLabel.textContent = formatDuration(audio.currentTime);
+
+    });
+
+    audio.addEventListener("ended", () => {
+
+        playButton.textContent = "▶";
+        progress.value = "0";
+        timeLabel.textContent = formatDuration(data.duration || 0);
+
+    });
+
+    progress.addEventListener("input", () => {
+
+        if (audio.duration && isFinite(audio.duration)) {
+            audio.currentTime = (Number(progress.value) / 100) * audio.duration;
+        }
+
+    });
+
+    wrapper.appendChild(playButton);
+    wrapper.appendChild(progress);
+    wrapper.appendChild(timeLabel);
+
+    return wrapper;
+
+}
+
+// Recording state
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordStream = null;
+let recordStartedAt = 0;
+let recordTimerId = null;
+let sendRecording = false;
+
+function stopRecordingUI() {
+
+    clearInterval(recordTimerId);
+
+    recordingBar.classList.add("hidden");
+    recordingBar.classList.remove("flex");
+    chatForm.classList.remove("hidden");
+
+    if (recordStream) {
+        recordStream.getTracks().forEach((track) => track.stop());
+        recordStream = null;
+    }
+
+}
+
+micButton.addEventListener("click", async () => {
+
+    try {
+        recordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+        messageError.textContent = "Microphone access was denied. Allow it in your browser to send voice messages.";
+        return;
+    }
+
+    recordedChunks = [];
+    sendRecording = false;
+
+    mediaRecorder = new MediaRecorder(recordStream);
+
+    mediaRecorder.addEventListener("dataavailable", (event) => {
+        if (event.data.size > 0) recordedChunks.push(event.data);
+    });
+
+    mediaRecorder.addEventListener("stop", () => {
+
+        const duration = (Date.now() - recordStartedAt) / 1000;
+
+        stopRecordingUI();
+
+        if (!sendRecording || recordedChunks.length === 0) return;
+
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
+
+        const reader = new FileReader();
+
+        reader.addEventListener("load", () => {
+
+            socket.emit("voiceMessage", {
+                audio: reader.result,
+                duration,
+                replyTo: replyingTo
+            });
+
+            cancelReply();
+
+        });
+
+        reader.readAsDataURL(blob);
+
+    });
+
+    recordStartedAt = Date.now();
+    recordTimer.textContent = "0:00";
+
+    chatForm.classList.add("hidden");
+    recordingBar.classList.remove("hidden");
+    recordingBar.classList.add("flex");
+
+    mediaRecorder.start();
+
+    recordTimerId = setInterval(() => {
+
+        const elapsed = (Date.now() - recordStartedAt) / 1000;
+
+        recordTimer.textContent = formatDuration(elapsed);
+
+        // Cap voice notes at two minutes
+        if (elapsed >= 120 && mediaRecorder.state === "recording") {
+            sendRecording = true;
+            mediaRecorder.stop();
+        }
+
+    }, 250);
+
+});
+
+recordSend.addEventListener("click", () => {
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        sendRecording = true;
+        mediaRecorder.stop();
+    }
+
+});
+
+recordCancel.addEventListener("click", () => {
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        sendRecording = false;
+        mediaRecorder.stop();
+    }
+
+});
+
+
 // RECEIVE CHAT MESSAGE
 
-socket.on("chatMessage", (data) => {
+function handleIncomingMessage(data) {
 
     appendChatMessage(data);
+
+    savePrivateMessage(data);
 
     if (data.senderId !== socket.id) {
         if (document.visibilityState === "visible") {
@@ -597,6 +879,15 @@ socket.on("chatMessage", (data) => {
             unseenMessages.push(data);
         }
     }
+
+}
+
+socket.on("chatMessage", handleIncomingMessage);
+
+socket.on("voiceMessage", (data) => {
+
+    // Replying to a voice note quotes it as a voice message
+    handleIncomingMessage({ ...data, message: "🎤 Voice message" });
 
 });
 
