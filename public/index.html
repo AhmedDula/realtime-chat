@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mini Chat</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <!-- JOIN SCREEN -->
+        <section id="join-screen" class="screen">
+
+            <h1>Welcome to habibi chat ♥</h1>
+
+            <p>Enter your username to join the conversation.</p>
+
+            <form id="join-form">
+
+                <input
+                    type="text"
+                    id="username-input"
+                    placeholder="Enter your username"
+                    maxlength="20"
+                    required
+                >
+
+                <button type="submit">Join Chat</button>
+
+            </form>
+
+            <p id="join-error" class="error"></p>
+
+        </section>
+
+
+        <!-- CHAT SCREEN -->
+        <section id="chat-screen" class="screen hidden">
+
+            <header class="chat-header">
+
+                <div>
+                    <h2>Mini Chat</h2>
+
+                    <p>
+                        Welcome,
+                        <span id="current-username"></span>
+                    </p>
+                </div>
+
+                <button id="leave-btn" class="leave-btn">
+                    Leave Chat
+                </button>
+
+            </header>
+
+
+            <!-- CONNECTION STATUS -->
+            <div id="connection-status" class="connection-status">
+                Disconnected
+            </div>
+
+
+            <div class="chat-layout">
+
+                <!-- ONLINE USERS -->
+                <aside class="users-panel">
+
+                    <h3>
+                        Online
+                        <span id="online-count">0</span>
+                    </h3>
+
+                    <ul id="online-users"></ul>
+
+                </aside>
+
+
+                <!-- CHAT AREA -->
+                <div class="chat-area">
+
+                    <div id="messages" aria-live="polite"></div>
+
+                    <div id="typing-indicator"></div>
+
+                    <form id="chat-form">
+
+                        <input
+                            type="text"
+                            id="message-input"
+                            placeholder="Type a message..."
+                            maxlength="500"
+                            autocomplete="off"
+                        >
+
+                        <button type="submit">Send</button>
+
+                    </form>
+
+                    <p id="message-error" class="error"></p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,521 @@
+/* =========================================================
+   1. VARIABLES & RESET
+   ========================================================= */
+:root {
+    --bg-outer: #EFE9E4;
+    --bg-app: #FAF6F2;
+    --bg-surface: #FFFFFF;
+    --bg-bubble-other: #FFFFFF;
+    --bg-bubble-own: #C46373;
+    --rose-primary: #C46373;
+    --rose-hover: #B05262;
+    --rose-soft: #F7E8EB;
+    --text-dark: #261D1F;
+    --text-muted: #857477;
+    --border-light: #EAE1DC;
+    --online-green: #4E8B63;
+    --shadow-bubble: 0 1px 2px rgba(38, 29, 31, 0.06);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden; /* لمنع سكرول الصفحة كلها */
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-outer);
+    color: var(--text-dark);
+    -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* =========================================================
+   2. MAIN CONTAINER (Mobile-First App Shell)
+   ========================================================= */
+.container {
+    width: 100%;
+    height: 100dvh; /* يتجاوب مع الكيبورد وشريط المتصفح في كل الموبايلات */
+    max-width: 480px; /* على الديسكتوب يظهر بحجم موبايل احترافي */
+    margin: 0 auto;
+    background-color: var(--bg-app);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+/* على الشاشات الكبيرة (تابلت / لابتوب) يبان كأنه موبايل في النص */
+@media (min-width: 500px) {
+    body {
+        padding: 16px 0;
+    }
+    .container {
+        height: calc(100dvh - 32px);
+        max-height: 860px;
+        border-radius: 32px;
+        border: 1px solid var(--border-light);
+        box-shadow: 0 24px 60px rgba(38, 29, 31, 0.1);
+        overflow: hidden;
+    }
+}
+
+/* =========================================================
+   3. JOIN SCREEN (شاشة الدخول)
+   ========================================================= */
+#join-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 32px 28px;
+    background: var(--bg-surface);
+    text-align: center;
+}
+
+.brand-mark {
+    width: 52px;
+    height: 52px;
+    background: var(--rose-soft);
+    color: var(--rose-primary);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin: 0 auto 20px;
+}
+
+#join-screen h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+}
+
+#join-screen .subtitle {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 32px;
+    padding: 0 12px;
+}
+
+#join-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+#username-input {
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-app);
+    font-family: inherit;
+    font-size: 16px; /* 16px مهم جداً لمنع زووم الآيفون التلقائي */
+    color: var(--text-dark);
+    text-align: center;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+#username-input::placeholder {
+    color: #A8989B;
+}
+
+#username-input:focus {
+    outline: none;
+    border-color: var(--rose-primary);
+    background: #FFFFFF;
+}
+
+#join-form button {
+    padding: 15px;
+    border-radius: 16px;
+    border: none;
+    background: var(--rose-primary);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+#join-form button:active {
+    transform: scale(0.98);
+    background: var(--rose-hover);
+}
+
+/* =========================================================
+   4. CHAT SCREEN (شاشة الشات الرئيسية)
+   ========================================================= */
+#chat-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* --- Top App Bar --- */
+.chat-header {
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    flex-shrink: 0;
+}
+
+.header-info h2 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    line-height: 1.2;
+}
+
+.tiny-heart {
+    color: var(--rose-primary);
+    font-size: 14px;
+}
+
+.header-info p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+#current-username {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.connection-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--bg-app);
+    color: var(--text-muted);
+}
+
+.connection-status.connected {
+    background: #E7F3EB;
+    color: var(--online-green);
+}
+
+.leave-btn {
+    background: transparent;
+    border: 1px solid var(--border-light);
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.leave-btn:active {
+    background: var(--rose-soft);
+    color: var(--rose-primary);
+    border-color: var(--rose-primary);
+}
+
+/* --- Chat Layout --- */
+.chat-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* --- Online Users Strip (شريط المتواجدين تحت الهيدر زي ستوري واتساب/ماسنجر) --- */
+.users-panel {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-light);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.users-panel h3 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+#online-count {
+    background: var(--rose-soft);
+    color: var(--rose-primary);
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+#online-users {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none; /* إخفاء السكرول بار في فايرفوكس */
+}
+
+#online-users::-webkit-scrollbar {
+    display: none; /* إخفاء السكرول بار في كروم وسفاري */
+}
+
+#online-users li {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-dark);
+    background: var(--bg-app);
+    border: 1px solid var(--border-light);
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+#online-users li::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--online-green);
+}
+
+/* =========================================================
+   5. MESSAGES AREA & BUBBLES (منطقة الرسايل)
+   ========================================================= */
+.chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-app);
+    /* باترن خفيف جداً وهادي في الخلفية زي خلفية واتساب */
+    background-image: radial-gradient(rgba(196, 99, 115, 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+#messages {
+    flex: 1;
+    padding: 16px 14px 8px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+#messages::-webkit-scrollbar {
+    width: 4px;
+}
+#messages::-webkit-scrollbar-thumb {
+    background: rgba(133, 116, 119, 0.25);
+    border-radius: 10px;
+}
+
+/* شكل الرسالة العام (الطرف التاني) */
+#messages > div,
+#messages > p,
+.message {
+    max-width: 80%;
+    padding: 9px 14px 7px;
+    border-radius: 18px;
+    border-bottom-left-radius: 4px;
+    background: var(--bg-bubble-other);
+    color: var(--text-dark);
+    font-size: 15px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    align-self: flex-start;
+    box-shadow: var(--shadow-bubble);
+    border: 1px solid rgba(234, 225, 220, 0.6);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* اسم المرسل جوه الرسالة */
+.message-user {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--rose-primary);
+    margin-bottom: 1px;
+}
+
+/* وقت الرسالة تحت على اليمين زي واتساب */
+.message-time {
+    font-size: 10px;
+    color: var(--text-muted);
+    align-self: flex-end;
+    margin-top: 2px;
+    opacity: 0.85;
+}
+
+/* رسائلك إنت (يمين بلون وردي دافي) */
+#messages .own,
+#messages .me,
+#messages .self,
+#messages .sent {
+    align-self: flex-end;
+    background: var(--bg-bubble-own);
+    color: #FFFFFF;
+    border-color: var(--bg-bubble-own);
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 4px;
+}
+
+/* تخفيف لون الاسم والوقت جوه رسائلك إنت عشان يبان بوضوح */
+#messages .own .message-user,
+#messages .me .message-user,
+#messages .self .message-user,
+#messages .sent .message-user {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+#messages .own .message-time,
+#messages .me .message-time,
+#messages .self .message-time,
+#messages .sent .message-time {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* رسائل النظام (دخول / خروج) */
+#messages .system,
+#messages .system-message {
+    align-self: center;
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid var(--border-light);
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    margin: 4px 0;
+}
+
+/* مؤشر الكتابة (Typing...) */
+#typing-indicator {
+    padding: 2px 16px 6px;
+    font-size: 12px;
+    font-style: italic;
+    color: var(--rose-primary);
+    min-height: 22px;
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   6. BOTTOM INPUT BAR (شريط الكتابة السفلي زي واتساب)
+   ========================================================= */
+#chat-form {
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+#message-input {
+    flex: 1;
+    padding: 11px 16px;
+    border-radius: 24px;
+    border: 1px solid var(--border-light);
+    background: var(--bg-app);
+    font-family: inherit;
+    font-size: 16px; /* يمنع الزووم التلقائي في iOS */
+    color: var(--text-dark);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+#message-input::placeholder {
+    color: #9E8E91;
+    font-size: 14.5px;
+}
+
+#message-input:focus {
+    outline: none;
+    border-color: var(--rose-primary);
+    background: #FFFFFF;
+}
+
+#chat-form button {
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    border: none;
+    background: var(--rose-primary);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s ease, background 0.2s ease;
+}
+
+#chat-form button:active {
+    transform: scale(0.95);
+    background: var(--rose-hover);
+}
+
+/* =========================================================
+   7. ERRORS
+   ========================================================= */
+.error {
+    color: #C04352;
+    font-size: 12.5px;
+    margin-top: 10px;
+    text-align: center;
+}
+
+#message-error {
+    background: var(--bg-surface);
+    margin: 0;
+    padding: 0 12px 6px;
+    font-size: 11.5px;
+}
+
+#message-error:empty {
+    display: none;
+}
