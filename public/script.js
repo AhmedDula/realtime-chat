@@ -524,6 +524,11 @@ function appendChatMessage(data) {
 
     textElement.textContent = data.message;
 
+    // Voice messages render a player instead of text
+    if (data.audio) {
+        textElement.replaceChildren(buildVoicePlayer(data));
+    }
+
     const meta = document.createElement("div");
 
     meta.className = "mt-0.5 flex items-center justify-end gap-1";
