@@ -205,6 +205,8 @@ leaveBtn.addEventListener("click", () => {
 
     messageInput.value = "";
 
+    resizeMessageInput();
+
     updateConnectionStatus("Disconnected");
 
     chatTitle.textContent = "Mini Chat";
@@ -399,7 +401,9 @@ function appendChatMessage(data) {
     if (isOwn) {
         const ticks = document.createElement("span");
 
-        ticks.className = "text-[13px] font-bold leading-none text-[#53bdeb]";
+        // Grey until the other side actually sees the message
+        ticks.id = `ticks-${data.id}`;
+        ticks.className = "text-[13px] font-bold leading-none text-wa-muted";
 
         ticks.textContent = "✓✓";
 
@@ -421,11 +425,78 @@ function appendChatMessage(data) {
 }
 
 
+// SEEN RECEIPTS
+
+const unseenMessages = [];
+
+function markMessageSeen(data) {
+
+    socket.emit("messageSeen", {
+        messageId: data.id,
+        senderId: data.senderId
+    });
+
+}
+
+// Messages received while the tab is hidden count as seen when it opens
+document.addEventListener("visibilitychange", () => {
+
+    if (document.visibilityState !== "visible") return;
+
+    while (unseenMessages.length > 0) {
+        markMessageSeen(unseenMessages.shift());
+    }
+
+});
+
+// Turn the ticks blue only when the other side saw the message
+socket.on("messageSeen", ({ messageId }) => {
+
+    const ticks = document.getElementById(`ticks-${messageId}`);
+
+    if (ticks) {
+        ticks.classList.remove("text-wa-muted");
+        ticks.classList.add("text-[#53bdeb]");
+    }
+
+});
+
+
 // RECEIVE CHAT MESSAGE
 
 socket.on("chatMessage", (data) => {
 
     appendChatMessage(data);
+
+    if (data.senderId !== socket.id) {
+        if (document.visibilityState === "visible") {
+            markMessageSeen(data);
+        } else {
+            unseenMessages.push(data);
+        }
+    }
+
+});
+
+
+// AUTO-GROW MESSAGE BOX
+
+function resizeMessageInput() {
+
+    messageInput.style.height = "auto";
+    messageInput.style.height = `${messageInput.scrollHeight}px`;
+
+}
+
+messageInput.addEventListener("input", resizeMessageInput);
+
+// Enter sends the message, Shift+Enter adds a new line
+messageInput.addEventListener("keydown", (event) => {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+    }
 
 });
 
@@ -450,6 +521,8 @@ chatForm.addEventListener("submit", (event) => {
     socket.emit("chatMessage", message);
 
     messageInput.value = "";
+
+    resizeMessageInput();
 
     messageError.textContent = "";
 

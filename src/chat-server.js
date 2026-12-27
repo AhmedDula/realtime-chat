@@ -233,6 +233,23 @@ export function createChatServer(requestHandler, socketPath) {
             });
         });
 
+        // SEEN RECEIPTS
+        socket.on("messageSeen", (data) => {
+
+            if (!socket.data.username) return;
+            if (!data || typeof data.messageId !== "string") return;
+            if (typeof data.senderId !== "string") return;
+
+            // Only relay receipts inside the same room
+            const sender = users.get(data.senderId);
+
+            if (!sender || sender.room !== socket.data.room) return;
+
+            io.to(data.senderId).emit("messageSeen", {
+                messageId: data.messageId
+            });
+        });
+
         // TYPING INDICATOR
         socket.on("typing", (isTyping) => {
 
