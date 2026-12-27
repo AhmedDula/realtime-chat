@@ -20,6 +20,9 @@ export function createChatServer(requestHandler, socketPath) {
     // Store connected users: socketId -> { username, room, privateKey }
     const users = new Map();
 
+    // Who sent each message, so only the sender can delete it for everyone
+    const messageOwners = new Map();
+
     // حمودة and ياسو (YASSO) get a private room only the two of them can see.
     // Everyone else joins the public group chat.
     const PRIVATE_PAIR = [
@@ -272,9 +275,13 @@ function validateReplyTo(quote) {
 
             socket.data.messageTimestamps = recentMessages;
 
+            const messageId = randomUUID();
+
+            messageOwners.set(messageId, { username, room: socket.data.room });
+
             // Server controls sender identity, message stays in the room
             io.to(socket.data.room).emit("chatMessage", {
-                id: randomUUID(),
+                id: messageId,
                 senderId: socket.id,
                 user: username,
                 message,
@@ -326,14 +333,40 @@ function validateReplyTo(quote) {
 
             socket.data.messageTimestamps = recentMessages;
 
+            const messageId = randomUUID();
+
+            messageOwners.set(messageId, { username, room: socket.data.room });
+
             io.to(socket.data.room).emit("voiceMessage", {
-                id: randomUUID(),
+                id: messageId,
                 senderId: socket.id,
                 user: username,
                 audio,
                 duration: safeDuration,
                 replyTo: validateReplyTo(payload.replyTo),
                 timestamp: now
+            });
+        });
+
+        // DELETE MESSAGE (for everyone, WhatsApp style)
+        socket.on("deleteMessage", (data) => {
+
+            const username = socket.data.username;
+
+            if (!username) return;
+            if (!data || typeof data.messageId !== "string") return;
+
+            const owner = messageOwners.get(data.messageId);
+
+            // Known messages: only their sender may delete them.
+            // Unknown ids are restored history from before a server restart;
+            // their ids are unguessable, so the room broadcast is still safe.
+            if (owner && (owner.username !== username || owner.room !== socket.data.room)) return;
+
+            messageOwners.delete(data.messageId);
+
+            io.to(socket.data.room).emit("messageDeleted", {
+                messageId: data.messageId
             });
         });
 

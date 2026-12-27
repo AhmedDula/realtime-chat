@@ -679,6 +679,7 @@ function appendChatMessage(data) {
     const messageElement = document.createElement("div");
 
     messageElement.id = `msg-${data.id}`;
+    messageElement.dataset.own = isOwn ? "1" : "";
 
     messageElement.className = "message-in group relative w-fit max-w-[82%] px-3 pb-1.5 pt-2 shadow-sm transition sm:max-w-[65%] " + (isOwn
         ? "ml-auto rounded-lg rounded-tr-none bg-wa-bubble"
@@ -696,6 +697,7 @@ function appendChatMessage(data) {
 
     const textElement = document.createElement("p");
 
+    textElement.dataset.role = "body";
     textElement.className = "whitespace-pre-wrap break-words text-[14.5px] leading-snug text-wa-ink";
 
     textElement.textContent = data.message;
@@ -742,9 +744,34 @@ function appendChatMessage(data) {
     replyButton.className = "text-[13px] leading-none text-wa-muted opacity-60 transition hover:text-wa-teal md:opacity-0 md:group-hover:opacity-100";
     replyButton.textContent = "↩";
 
+    replyButton.dataset.role = "action";
     replyButton.addEventListener("click", () => startReply(data));
 
     header.appendChild(replyButton);
+
+    // Delete button on own messages, removes it for everyone
+    if (isOwn) {
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.title = "Delete for everyone";
+        deleteButton.dataset.role = "action";
+        deleteButton.className = "text-[13px] leading-none text-wa-muted opacity-60 transition hover:text-red-500 md:opacity-0 md:group-hover:opacity-100";
+        deleteButton.textContent = "🗑";
+
+        deleteButton.addEventListener("click", () => {
+
+            if (!confirm("حذف الرسالة عند الجميع؟")) return;
+
+            socket.emit("deleteMessage", { messageId: data.id });
+
+            // Apply right away; the server broadcast confirms it for the room
+            applyMessageDeleted(data.id);
+
+        });
+
+        header.appendChild(deleteButton);
+    }
 
     messageElement.appendChild(header);
 
@@ -753,6 +780,7 @@ function appendChatMessage(data) {
         const quote = document.createElement("button");
 
         quote.type = "button";
+        quote.dataset.role = "quote";
         quote.className = "mb-1 block w-full rounded-md border-l-4 border-wa-teal bg-black/5 px-2.5 py-1.5 text-left";
 
         const quoteUser = document.createElement("span");
@@ -845,6 +873,51 @@ socket.on("messageSeen", ({ messageId, seenBy }) => {
     }
 
 });
+
+
+// DELETE MESSAGE
+
+// WhatsApp style: the bubble stays with a deleted note, and the message
+// itself is removed from the saved private history
+function applyMessageDeleted(messageId) {
+
+    removePrivateMessage(messageId);
+
+    const element = document.getElementById(`msg-${messageId}`);
+
+    if (!element || element.dataset.deleted) return;
+
+    element.dataset.deleted = "1";
+
+    element.querySelectorAll('[data-role="quote"], [data-role="action"]').forEach((node) => node.remove());
+
+    document.getElementById(`ticks-${messageId}`)?.remove();
+    document.getElementById(`seen-${messageId}`)?.remove();
+
+    const body = element.querySelector('[data-role="body"]');
+
+    if (body) {
+        body.className = "text-[14px] italic leading-snug text-wa-muted";
+        body.textContent = element.dataset.own
+            ? "🚫 حذفت هذه الرسالة"
+            : "🚫 تم حذف هذه الرسالة";
+    }
+
+}
+
+socket.on("messageDeleted", ({ messageId }) => applyMessageDeleted(messageId));
+
+function removePrivateMessage(messageId) {
+
+    try {
+        const history = loadPrivateHistory().filter((item) => item.id !== messageId);
+
+        localStorage.setItem(PRIVATE_HISTORY_KEY, JSON.stringify(history));
+    } catch {
+        // Storage unavailable, the live deletion still happened
+    }
+
+}
 
 
 // VOICE MESSAGES
