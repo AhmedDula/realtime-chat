@@ -212,7 +212,10 @@ function validateReplyTo(quote) {
                 ok: true,
                 username,
                 roomType: privatePair ? "private" : "public",
-                partnerName: privatePair?.partner.displayName || null
+                partnerName: privatePair?.partner.displayName || null,
+                // Private background lives only in a secret env var and is
+                // handed over solely after a successful private join
+                background: privatePair ? (process.env.PRIVATE_CHAT_BG || null) : null
             });
 
             sendSystemMessage(room, `${username} joined the chat`);

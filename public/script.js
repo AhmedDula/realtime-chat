@@ -216,6 +216,7 @@ function requestJoin() {
 
         if (response.roomType === "private") {
             enableLoveTheme();
+            applyPrivateBackground(response.background);
             restorePrivateHistory();
 
             if (["ياسو", "yasso"].includes(username.trim().toLowerCase())) {
@@ -291,6 +292,7 @@ leaveBtn.addEventListener("click", () => {
     updateConnectionStatus("Disconnected");
 
     messages.innerHTML = "";
+    clearPrivateBackground();
 
     currentRoomType = "public";
     disableLoveTheme();
@@ -476,6 +478,30 @@ function scrollToMessage(messageId) {
 
 
 // LOVE THEME (private chat only)
+
+// Their photo as the private chat background, under a soft pink veil so
+// messages stay readable. It arrives from the server only after the
+// password join succeeds, so it is never in the repo or on a public link.
+function applyPrivateBackground(background) {
+
+    if (!background) return;
+
+    messages.style.backgroundImage =
+        `linear-gradient(rgba(255, 240, 245, 0.45), rgba(255, 228, 238, 0.55)), url("${background}")`;
+    messages.style.backgroundSize = "cover";
+    messages.style.backgroundPosition = "center";
+    messages.style.backgroundAttachment = "local";
+
+}
+
+function clearPrivateBackground() {
+
+    messages.style.backgroundImage = "";
+    messages.style.backgroundSize = "";
+    messages.style.backgroundPosition = "";
+    messages.style.backgroundAttachment = "";
+
+}
 
 function enableLoveTheme() {
 
