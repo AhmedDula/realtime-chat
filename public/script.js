@@ -36,6 +36,7 @@ const replyUser = document.getElementById("reply-user");
 const replyText = document.getElementById("reply-text");
 const replyCancel = document.getElementById("reply-cancel");
 const micButton = document.getElementById("mic-button");
+const sendButton = document.getElementById("send-button");
 const recordingBar = document.getElementById("recording-bar");
 const recordCancel = document.getElementById("record-cancel");
 const recordSend = document.getElementById("record-send");
@@ -227,6 +228,7 @@ leaveBtn.addEventListener("click", () => {
     messageInput.value = "";
 
     resizeMessageInput();
+    updateSendButtonState();
 
     updateConnectionStatus("Disconnected");
 
@@ -903,6 +905,25 @@ function resizeMessageInput() {
 
 messageInput.addEventListener("input", resizeMessageInput);
 
+// Send button stays grey and disabled until there is text to send
+function updateSendButtonState() {
+
+    const hasText = messageInput.value.trim().length > 0;
+
+    sendButton.disabled = !hasText;
+
+    sendButton.classList.toggle("bg-wa-teal", hasText);
+    sendButton.classList.toggle("shadow-wa-teal/30", hasText);
+    sendButton.classList.toggle("hover:bg-wa-teal-dark", hasText);
+    sendButton.classList.toggle("bg-gray-300", !hasText);
+    sendButton.classList.toggle("cursor-not-allowed", !hasText);
+
+}
+
+messageInput.addEventListener("input", updateSendButtonState);
+
+updateSendButtonState();
+
 // Enter sends the message, Shift+Enter adds a new line
 messageInput.addEventListener("keydown", (event) => {
 
@@ -941,6 +962,7 @@ chatForm.addEventListener("submit", (event) => {
     messageInput.value = "";
 
     resizeMessageInput();
+    updateSendButtonState();
 
     messageError.textContent = "";
 
