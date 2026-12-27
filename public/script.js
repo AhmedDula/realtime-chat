@@ -164,7 +164,12 @@ function requestJoin() {
         currentRoomType = response.roomType;
 
         if (response.roomType === "private") {
+            enableLoveTheme();
             restorePrivateHistory();
+
+            if (["ياسو", "yasso"].includes(username.trim().toLowerCase())) {
+                showLoveWelcome();
+            }
             chatTitle.textContent = response.partnerName;
             roomBanner.textContent = `Waiting for ${response.partnerName} to join...`;
             roomBanner.classList.remove("hidden");
@@ -233,6 +238,7 @@ leaveBtn.addEventListener("click", () => {
     updateConnectionStatus("Disconnected");
 
     currentRoomType = "public";
+    disableLoveTheme();
     chatTitle.textContent = "Mini Chat";
     roomBanner.classList.add("hidden");
     cancelReply();
@@ -412,6 +418,78 @@ function scrollToMessage(messageId) {
 
 }
 
+
+
+// LOVE THEME (private chat only)
+
+function enableLoveTheme() {
+
+    document.body.classList.add("love-theme");
+
+    if (!document.querySelector(".love-hearts")) {
+        const hearts = document.createElement("div");
+
+        hearts.className = "love-hearts";
+
+        const symbols = ["❤️", "💗", "💖", "🩷", "💕"];
+
+        for (let i = 0; i < 14; i++) {
+            const heart = document.createElement("span");
+
+            heart.textContent = symbols[i % symbols.length];
+            heart.style.left = `${(i * 71) % 100}%`;
+            heart.style.fontSize = `${14 + (i % 4) * 6}px`;
+            heart.style.animationDuration = `${7 + (i % 5) * 2}s`;
+            heart.style.animationDelay = `${(i % 7) * 1.3}s`;
+
+            hearts.appendChild(heart);
+        }
+
+        chatScreen.style.position = "relative";
+        chatScreen.appendChild(hearts);
+    }
+
+}
+
+function disableLoveTheme() {
+
+    document.body.classList.remove("love-theme");
+
+    document.querySelector(".love-hearts")?.remove();
+
+}
+
+// A love note from حمودة waiting for ياسو when she enters
+function showLoveWelcome() {
+
+    const card = document.createElement("div");
+
+    card.className = "message-in mx-auto my-3 w-fit max-w-[88%] rounded-2xl border border-pink-200 bg-white/90 px-5 py-4 text-center shadow-md shadow-pink-200/60 sm:max-w-[60%]";
+
+    const title = document.createElement("p");
+
+    title.className = "text-lg font-extrabold text-[#c9184a]";
+    title.textContent = "❤️ أهلًا بيكي يا ياسو ❤️";
+
+    const body = document.createElement("p");
+
+    body.className = "mt-2 text-[15px] leading-relaxed text-wa-ink";
+    body.textContent = "المكان ده اتعمل مخصوص عشانك، عشان كلامنا يبقى بينا إحنا الاتنين بس، ومحدش تاني يشوفه. كل مرة تدخلي هنا افتكري إن في حد بيحبك، وبيفكر فيكي على طول، ومستنيكي دايمًا.";
+
+    const signature = document.createElement("p");
+
+    signature.className = "mt-3 text-sm font-bold text-[#ff4d6d]";
+    signature.textContent = "— حمودة 💌";
+
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(signature);
+
+    messages.appendChild(card);
+
+    messages.scrollTop = messages.scrollHeight;
+
+}
 
 // PRIVATE CHAT HISTORY (browser storage)
 

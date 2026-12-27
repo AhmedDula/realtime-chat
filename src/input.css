@@ -87,3 +87,68 @@
         }
     }
 }
+
+/* Love theme: only the private chat between حمودة and ياسو */
+body.love-theme {
+    background: linear-gradient(135deg, #ffe5ec, #ffc2d4 55%, #ff8fab);
+}
+
+body.love-theme .chat-pattern {
+    background-color: #fff0f5;
+    background-image:
+        radial-gradient(rgba(255, 77, 109, 0.14) 1.5px, transparent 2px),
+        radial-gradient(rgba(201, 24, 74, 0.10) 1.5px, transparent 2px);
+    background-size: 26px 26px, 40px 40px;
+    background-position: 0 0, 13px 20px;
+}
+
+body.love-theme .bg-wa-panel {
+    background: linear-gradient(90deg, #fff0f5, #ffe5ec);
+}
+
+body.love-theme .bg-wa-bubble {
+    background-color: #ffd6e7;
+}
+
+body.love-theme .bg-wa-teal {
+    background-color: #ff4d6d;
+}
+
+body.love-theme .text-wa-teal,
+body.love-theme .text-wa-teal-dark {
+    color: #c9184a;
+}
+
+body.love-theme .border-wa-teal {
+    border-color: #ff4d6d;
+}
+
+body.love-theme .accent-wa-teal {
+    accent-color: #ff4d6d;
+}
+
+body.love-theme #room-banner {
+    background-color: #ffe5ec;
+    color: #c9184a;
+}
+
+/* Floating hearts over the private chat */
+.love-hearts {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.love-hearts span {
+    position: absolute;
+    bottom: -40px;
+    animation: love-float linear infinite;
+    opacity: 0;
+}
+
+@keyframes love-float {
+    0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+    12% { opacity: 0.55; }
+    100% { transform: translateY(-110vh) rotate(28deg); opacity: 0; }
+}
