@@ -200,6 +200,10 @@ function requestJoin() {
 
         hasJoined = true;
 
+        // Start from a clean slate so leaving and rejoining (or a reconnect)
+        // never stacks the saved history and welcome card on top of themselves
+        messages.innerHTML = "";
+
         // Remember the password for this tab session only
         if (response.roomType === "private" && joinPassword) {
             sessionStorage.setItem("privatePassword", joinPassword);
@@ -285,6 +289,8 @@ leaveBtn.addEventListener("click", () => {
     updateSendButtonState();
 
     updateConnectionStatus("Disconnected");
+
+    messages.innerHTML = "";
 
     currentRoomType = "public";
     disableLoveTheme();
@@ -550,7 +556,11 @@ function nextLoveMessage() {
 // A love note from حمودة waiting for ياسو when she enters
 function showLoveWelcome() {
 
+    document.getElementById("love-welcome")?.remove();
+
     const card = document.createElement("div");
+
+    card.id = "love-welcome";
 
     card.className = "message-in mx-auto my-3 w-fit max-w-[88%] rounded-2xl border border-pink-200 bg-white/90 px-5 py-4 text-center shadow-md shadow-pink-200/60 sm:max-w-[60%]";
 
